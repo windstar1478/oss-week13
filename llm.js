@@ -13,14 +13,20 @@ score 는 1 이상 5 이하의 정수 숫자다. 따옴표나 "점" 같은 글�
 summary 는 후기를 요약한 한 문장의 문자열이다.`;
 
 async function complete(messages, extra = {}) {
-  const res = await fetch(`${process.env.LLM_BASE_URL}/chat/completions`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.LLM_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ model: process.env.LLM_MODEL, messages, ...extra }),
-  });
+  let res;
+  try {
+    res = await fetch(`${process.env.LLM_BASE_URL}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.LLM_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ model: process.env.LLM_MODEL, messages, ...extra }),
+    });
+  } catch (err) {
+    // 진단용: 연결 실패의 실제 이유(코드)를 메시지에 붙임
+    throw new Error(`fetch failed (${err.cause?.code ?? err.cause?.message ?? "no cause"})`);
+  }
   if (!res.ok) throw new Error(`LLM: HTTP ${res.status}`);
   const data = await res.json();
   return data.choices[0].message.content.trim();
